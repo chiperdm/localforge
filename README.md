@@ -1,6 +1,5 @@
 <div align="center">
 
-<img src="docs/app_icon.png" alt="LocalForge Icon" width="112" />
 
 # LocalForge
 

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/app_icon.png" alt="LocalForge Icon" width="112" />
+
 # LocalForge
 
 **Карманная IDE и офлайн ИИ-помощник по коду для Android**
@@ -17,7 +19,7 @@
 
 <br/>
 
-**[Скачать LocalForge v1.0.0 (APK)](https://github.com/chiperdm/localforge/releases/latest)**
+**[Скачать LocalForge v0.1.0-beta (APK)](https://github.com/chiperdm/localforge/releases/latest)**
 
 [Возможности](#возможности) · [Модели](#встроенный-каталог-моделей) · [Пресеты](#пресеты-производительности) · [Движок и сборка](#движок-и-параметры-сборки) · [Тесты](#тесты-производительности) · [Установка и SHA-256](#установка-и-проверка-sha-256) · [Ограничения](#известные-ограничения) · [Changelog](#changelog)
 
@@ -35,12 +37,12 @@
 
 | Функция | Описание |
 | :--- | :--- |
-| **Нативный движок** | Локальный запуск `.gguf` моделей на процессоре смартфона (`llama.cpp`, `arm64-v8a`) со стримингом токенов в реальном времени и мгновенной остановкой генерации. |
+| **Нативный движок** | Локальный запуск `.gguf` моделей на процессоре смартфона (`llama.cpp`, `arm64-v8a`) со стримингом токенов через безопасный `jbyteArray` + `StreamingUtf8Decoder` (без падений на эмодзи и многобайтовых символах) и мгновенной остановкой генерации. |
 | **Код-режим и патчинг** | Модель создаёт файлы проекта и вносит точечные правки через `SEARCH / REPLACE` с историей версий и откатом (**Undo**). |
-| **HTML-превью в песочнице** | Мгновенный запуск сгенерированных HTML / CSS / JS страниц и мини-игр через изолированный `WebViewAssetLoader` (без доступа к `file://`). |
-| **Каталог, поиск и докачка** | Встроенный каталог моделей, поиск по Hugging Face, импорт своих `.gguf` файлов и фоновая загрузка с докачкой через `WorkManager` (HTTP `Range`). |
+| **HTML-превью в песочнице** | Мгновенный запуск сгенерированных HTML / CSS / JS страниц и мини-игр через изолированный `WebViewAssetLoader` (без доступа к `file://`), с корректным освобождением `WebView` при закрытии экрана. |
+| **Каталог, поиск и докачка** | Встроенный каталог моделей, поиск по Hugging Face, импорт своих `.gguf` файлов с валидацией заголовков и фоновая загрузка с докачкой через `WorkManager` (HTTP `Range`, обработка `416` и `401/403/404`). |
 | **Режим рассуждений (`<think>`)** | Автоматическая поддержка thinking-моделей (`Qwen3`, `DeepSeek-R1`) со сворачиваемым блоком размышлений. |
-| **Защита от перегрева** | Модуль `ThermalGuard` отслеживает температуру батареи (`≥ 42.0 °C`, на зарядке `≥ 40.0 °C`), системный `THERMAL_STATUS_SEVERE` (API 29+) и заряд (`< 11%` без зарядки). |
+| **Защита от перегрева** | Модуль `ThermalGuard` (`RECEIVER_NOT_EXPORTED`) отслеживает температуру батареи (`≥ 42.0 °C`, на зарядке `≥ 40.0 °C`), системный `THERMAL_STATUS_SEVERE` (API 29+) и заряд (`< 11%` без зарядки). |
 | **Локальная история** | Чаты, проекты и версии файлов сохраняются локально в `Room`; длинный контекст автоматически ужимается без вылетов по памяти. |
 
 ---
@@ -83,8 +85,8 @@
 
 | Параметр | Значение |
 | :--- | :--- |
-| **Приложение** | `com.dmlabs.localforge` · `v1.0.0` (`versionCode: 1`) |
-| **Текущий APK** | `app-debug.apk` (`debug`, `31 МБ` / `32 507 919` байт) |
+| **Приложение** | `com.dmlabs.localforge` · `v0.1.0-beta` (`versionCode: 1`) |
+| **Текущий APK** | `LocalForge-v0.1.0-beta-arm64.apk` (`release`, подписанный, `14.2 МБ` / `14 889 228` байт) |
 | **Android SDK** | `minSdk 26` · `compileSdk 35` · `targetSdk 35` |
 | **Целевой ABI** | `arm64-v8a` |
 | **Версия `llama.cpp`** | коммит `98c03e1` (`2026-12-16`) |
@@ -92,18 +94,19 @@
 | **Бэкенд и флаги** | Только CPU: `GGML_SYSTEM_ARCH="ARM"`, `GGML_CPU_KLEIDIAI=OFF`, `GGML_OPENMP=OFF`, `GGML_LLAMAFILE=OFF`, `LLAMA_CURL=OFF` (Vulkan/OpenCL отключены) |
 | **Флаги C++** | `-O3 -fexceptions -frtti`, `-DANDROID_STL=c++_shared`, `C++17 / C11` |
 | **Потоки CPU** | `availableProcessors().coerceIn(2, 4)` (от 2 до 4 потоков) |
-| **R8 / Shrink** | `isMinifyEnabled = false` (`debug`); `true` + `isShrinkResources = true` (для `release`) |
+| **R8 / Shrink** | `isMinifyEnabled = true`, `isShrinkResources = true`, `debuggable = false` |
+| **Подпись** | `CN=LocalForge, OU=DM Labs, O=DM Labs, L=Almaty, ST=Almaty, C=KZ` |
 
 **Нативные библиотеки внутри `lib/arm64-v8a/`:**
 
 | Библиотека | Размер | Назначение |
 | :--- | :---: | :--- |
-| `liblocalforge_llama.so` | `66 008` Б | JNI-мост LocalForge |
-| `libllama.so` | `4 754 424` Б | Ядро инференса `llama.cpp` |
-| `libllama-common.so` | `5 097 272` Б | Вспомогательные утилиты `llama.cpp` |
-| `libggml.so` | `62 296` Б | Диспетчер тензорных операций `ggml` |
-| `libggml-cpu.so` | `963 032` Б | CPU-бэкенд `ggml` (ARM) |
-| `libggml-base.so` | `807 760` Б | Базовый рантайм `ggml` |
+| `liblocalforge_llama.so` | `61 936` Б | JNI-мост LocalForge |
+| `libllama.so` | `4 715 816` Б | Ядро инференса `llama.cpp` |
+| `libllama-common.so` | `5 038 032` Б | Вспомогательные утилиты `llama.cpp` |
+| `libggml.so` | `57 728` Б | Диспетчер тензорных операций `ggml` |
+| `libggml-cpu.so` | `911 376` Б | CPU-бэкенд `ggml` (ARM) |
+| `libggml-base.so` | `869 344` Б | Базовый рантайм `ggml` |
 | `libc++_shared.so` | `1 292 896` Б | Стандартная библиотека C++ |
 | `libandroidx.graphics.path.so` | `10 096` Б | AndroidX Graphics |
 | `libdatastore_shared_counter.so` | `7 112` Б | AndroidX DataStore |
@@ -112,7 +115,7 @@
 
 ## Тесты производительности
 
-Подтверждённые логи замеров скорости (`tok/s`) и нагрева для сборки `v1.0.0` пока не опубликованы. Таблица будет пополняться по мере тестирования на реальных смартфонах (без зарядки, при стабильной температуре батареи).
+Подтверждённые логи замеров скорости (`tok/s`) и нагрева для сборки `v0.1.0-beta` пока не опубликованы. Таблица будет пополняться по мере тестирования на реальных смартфонах (без зарядки, при стабильной температуре батареи).
 
 Хотите добавить свой замер? Откройте тикет в **[Issues](https://github.com/chiperdm/localforge/issues)** и укажите: модель смартфона, SoC и объём ОЗУ, версию Android, модель `.gguf`, пресет (`LOW`–`MAX`), скорость `tok/s` из ответа и изменение температуры батареи.
 
@@ -130,22 +133,27 @@
 
 ## Установка и проверка SHA-256
 
-1. Скачайте `app-debug.apk` (`v1.0.0`) со страницы **[Releases](https://github.com/chiperdm/localforge/releases/latest)**.
+1. Скачайте `LocalForge-v0.1.0-beta-arm64.apk` (`v0.1.0-beta`) со страницы **[Releases](https://github.com/chiperdm/localforge/releases/latest)**.
 2. Сверьте контрольную сумму `SHA-256` перед установкой:
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\app-debug.apk -Algorithm SHA256
+Get-FileHash .\LocalForge-v0.1.0-beta-arm64.apk -Algorithm SHA256
 ```
 
 **macOS / Linux / Termux (Android):**
 ```bash
-sha256sum app-debug.apk
+sha256sum LocalForge-v0.1.0-beta-arm64.apk
 ```
 
-Ожидаемый `SHA-256` для `app-debug.apk` (`v1.0.0`):
+Ожидаемый `SHA-256` для `LocalForge-v0.1.0-beta-arm64.apk` (`v0.1.0-beta`):
 ```text
-BE30C1FB058B371A2091F4F01A57C6816AF41F34C33D9ED390C66F2291D88DAB
+44BB40BCF7D77766B384EF53A2451AD233796C55E6E11DDDB254DF42009F0F92
+```
+
+**SHA-256 сертификата подписи:**
+```text
+fb81321757e48ef7a1f3df6869c92bd437893207763160f89eaeca4d1271831e
 ```
 
 3. Установите `.apk` на смартфон (при необходимости разрешите установку из неизвестных источников), откройте библиотеку и скачайте `.gguf` модель или импортируйте свой файл с устройства.
@@ -154,7 +162,7 @@ BE30C1FB058B371A2091F4F01A57C6816AF41F34C33D9ED390C66F2291D88DAB
 
 ## Известные ограничения
 
-- **Только `debug`-сборка на текущий момент:** актуальный артефакт собран без минификации (`app-debug.apk`, `release` ещё не выпускался).
+- **Бета-версия (`v0.1.0-beta`):** подписанная release-сборка с R8 прошла юнит-тесты; на живых устройствах может потребоваться дополнительная полировка edge-кейсов.
 - **Только `arm64-v8a`:** 32-битные устройства (`armeabi-v7a`) не поддерживаются.
 - **Только CPU-инференс:** Vulkan / OpenCL / KleidiAI / OpenMP отключены в текущей сборке ради стабильности и совместимости.
 - **Превью только для веба:** песочница запускает `HTML / CSS / JS`; код на других языках можно генерировать и редактировать, но не исполнять внутри приложения.
@@ -174,13 +182,17 @@ BE30C1FB058B371A2091F4F01A57C6816AF41F34C33D9ED390C66F2291D88DAB
 
 ## Changelog
 
-### `v1.0.0` (`versionCode: 1`)
-- Нативный движок на базе `llama.cpp` (`98c03e1`, `arm64-v8a`, CPU-бэкенд) со стримингом токенов и остановкой генерации.
-- Чат с историей в `Room`, поддержкой `<think>` и 4 пресетами (`LOW` / `MEDIUM` / `HIGH` / `MAX`).
-- Код-режим: извлечение файлов, патчи `SEARCH / REPLACE`, история версий и `Undo`.
-- Изолированное HTML-превью через `WebViewAssetLoader`.
-- Встроенный каталог из 8 моделей (`Q4_K_M`), поиск по Hugging Face, импорт `.gguf` и фоновая докачка через `WorkManager`.
-- `ThermalGuard`: пауза при температуре батареи `≥ 42.0 °C` (`≥ 40.0 °C` на зарядке), `THERMAL_STATUS_SEVERE` или заряде `< 11%`.
+### `v0.1.0-beta` (`versionCode: 1`)
+- Первая подписанная **release-сборка** с R8-минификацией и сжатием ресурсов (`14.2 МБ`, `debuggable = false`).
+- **JNI и UTF-8 стриминг:** переход с `NewStringUTF` на `jbyteArray` (`emit_bytes` с `DeleteLocalRef` и `ExceptionCheck`) + `StreamingUtf8Decoder` на стороне Kotlin — исправлены потенциальные `CheckJNI` / `SIGABRT` вылеты на 4-байтовых эмодзи и рваных многобайтовых последовательностях.
+- **Адаптивная иконка:** добавлены vector/adaptive/monochrome иконки и PNG всех плотностей + `docs/app_icon.png`.
+- **`ThermalGuard`:** добавлен флаг `RECEIVER_NOT_EXPORTED` и `@Synchronized` при регистрации/снятии ресивера.
+- **`GgufReader`:** усилена валидация битых `.gguf` файлов (проверки `fileSize >= 24`, лимиты на `kvCount`, массивы, строки и переполнение смещения).
+- **`ModelDownloadWorker`:** корректная обработка HTTP `416` (удаление `.part` + `retry()`) и `401/403/404` (`failure()`).
+- **`LibraryViewModel`:** очистка временного файла при ошибке парсинга `.gguf` и обработка `SecurityException`.
+- **`PreviewScreen`:** освобождение `WebView` через `DisposableEffect` и заглушка для пустого проекта.
+- **R8 / ProGuard:** добавлены `-keep` правила для `LlamaEngine`, `kotlinx.serialization`, `Room`, `WorkManager` и `DataStore`.
+- Базовый функционал: нативный движок `llama.cpp` (`98c03e1`, `arm64-v8a`), чат с `<think>` и 4 пресетами (`LOW`–`MAX`), код-режим (`SEARCH / REPLACE` + `Undo`), каталог из 8 моделей (`Q4_K_M`) и поиск по Hugging Face.
 
 ---
 
